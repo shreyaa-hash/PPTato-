@@ -1,0 +1,288 @@
+"""Owner-scoped document upload, retrieval, and deletion routes."""
+
+import asyncio
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from pymongo.errors import PyMongoError
+
+from app.api.dependencies.auth import get_current_user, get_project_repository
+from app.api.dependencies.services import get_document_repository, get_storage_backend
+from app.core.config import Settings, get_settings
+from app.db.mongodb import mongodb_manager
+from app.db.repositories.document_repository import (
+    DocumentRepository,
+    InvalidDocumentIdError,
+    serialize_document_content,
+    serialize_document_metadata,
+)
+from app.db.repositories.project_repository import InvalidProjectIdError, ProjectRepository
+from app.schemas.auth import UserResponse
+from app.schemas.document import (
+    DocumentContentResponse,
+    DocumentDeleteResponse,
+    DocumentListResponse,
+    DocumentResponse,
+)
+from app.services.document_extractor import (
+    CorruptedDocumentError,
+    DocumentValidationError,
+    extract_document_text,
+    validate_upload_file,
+)
+from app.services.storage import StorageBackend, StorageSecurityError
+
+router = APIRouter(prefix="/projects/{project_id}/documents", tags=["Documents"])
+
+
+async def _ensure_owned_project(
+    project_id: str,
+    owner_id: str,
+    project_repo: ProjectRepository,
+) -> None:
+    try:
+        project = await project_repo.get_by_id_for_owner(project_id, owner_id)
+    except InvalidProjectIdError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database operation failed. Please try again.",
+        ) from exc
+
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+
+
+async def _get_owned_document(
+    *,
+    project_id: str,
+    document_id: str,
+    owner_id: str,
+    project_repo: ProjectRepository,
+    doc_repo: DocumentRepository,
+    include_content: bool = False,
+) -> dict:
+    await _ensure_owned_project(project_id, owner_id, project_repo)
+    try:
+        doc = await doc_repo.get_by_id_for_owner(
+            document_id,
+            project_id,
+            owner_id,
+            include_content=include_content,
+        )
+    except InvalidDocumentIdError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database operation failed. Please try again.",
+        ) from exc
+
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+    return doc
+
+
+@router.post(
+    "",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a PDF, DOCX, or PPTX document to a project",
+)
+async def upload_project_document(
+    project_id: str,
+    file: UploadFile = File(...),
+    current_user: UserResponse = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+    storage: StorageBackend = Depends(get_storage_backend),
+) -> DocumentResponse:
+    """Validate, store, and extract text from an uploaded project document."""
+    await _ensure_owned_project(project_id, current_user.id, project_repo)
+
+    raw_bytes = await file.read()
+    try:
+        validated = validate_upload_file(
+            filename=file.filename,
+            content_type=file.content_type,
+            content=raw_bytes,
+            max_size_bytes=settings.max_upload_size_bytes,
+        )
+        extraction = await asyncio.to_thread(
+            extract_document_text,
+            file_type=validated.file_type,
+            content=validated.content,
+            max_chars=settings.max_extracted_chars,
+        )
+    except DocumentValidationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except CorruptedDocumentError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    try:
+        stored = storage.save_bytes(
+            owner_id=current_user.id,
+            project_id=project_id,
+            extension=validated.file_type,
+            content=validated.content,
+        )
+    except (StorageSecurityError, OSError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to persist uploaded file.",
+        ) from exc
+
+    extraction_metadata = {
+        "page_count": extraction.page_count,
+        "slide_count": extraction.slide_count,
+        "char_count": extraction.char_count,
+        "truncated": extraction.truncated,
+        "message": extraction.message,
+    }
+
+    try:
+        if not mongodb_manager.indexes_ensured:
+            await mongodb_manager.ensure_indexes()
+        record = await doc_repo.create_document(
+            owner_id=current_user.id,
+            project_id=project_id,
+            original_filename=validated.original_filename,
+            stored_filename=stored.stored_filename,
+            file_type=validated.file_type,
+            mime_type=validated.mime_type,
+            file_size=stored.file_size,
+            storage_path=stored.storage_key,
+            extraction_status=extraction.status,
+            extraction_metadata=extraction_metadata,
+            extracted_text=extraction.text,
+        )
+    except PyMongoError as exc:
+        # Roll back file on disk if metadata write fails.
+        try:
+            storage.delete(stored.storage_key)
+        except (StorageSecurityError, OSError):
+            pass
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to save document metadata.",
+        ) from exc
+
+    return DocumentResponse(**record)
+
+
+@router.get(
+    "",
+    response_model=DocumentListResponse,
+    summary="List uploaded documents for a project",
+)
+async def list_project_documents(
+    project_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+) -> DocumentListResponse:
+    """List all documents inside an owned project without returning internal storage paths."""
+    await _ensure_owned_project(project_id, current_user.id, project_repo)
+    try:
+        items = await doc_repo.list_by_project_for_owner(project_id, current_user.id)
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database operation failed. Please try again.",
+        ) from exc
+
+    return DocumentListResponse(
+        items=[DocumentResponse(**item) for item in items],
+        total=len(items),
+    )
+
+
+@router.get(
+    "/{document_id}",
+    response_model=DocumentResponse,
+    summary="Get document metadata and extraction status",
+)
+async def get_project_document(
+    project_id: str,
+    document_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+) -> DocumentResponse:
+    """Retrieve metadata and extraction status for an owned project document."""
+    doc = await _get_owned_document(
+        project_id=project_id,
+        document_id=document_id,
+        owner_id=current_user.id,
+        project_repo=project_repo,
+        doc_repo=doc_repo,
+        include_content=False,
+    )
+    return DocumentResponse(**serialize_document_metadata(doc))
+
+
+@router.get(
+    "/{document_id}/content",
+    response_model=DocumentContentResponse,
+    summary="Retrieve extracted text content of a document",
+)
+async def get_project_document_content(
+    project_id: str,
+    document_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+) -> DocumentContentResponse:
+    """Retrieve extracted text for an owned project document."""
+    doc = await _get_owned_document(
+        project_id=project_id,
+        document_id=document_id,
+        owner_id=current_user.id,
+        project_repo=project_repo,
+        doc_repo=doc_repo,
+        include_content=True,
+    )
+    return DocumentContentResponse(**serialize_document_content(doc))
+
+
+@router.delete(
+    "/{document_id}",
+    response_model=DocumentDeleteResponse,
+    summary="Delete a document and its stored file",
+)
+async def delete_project_document(
+    project_id: str,
+    document_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+    storage: StorageBackend = Depends(get_storage_backend),
+) -> DocumentDeleteResponse:
+    """Delete an owned project document from MongoDB and local storage."""
+    await _ensure_owned_project(project_id, current_user.id, project_repo)
+    try:
+        deleted_doc = await doc_repo.delete_for_owner(document_id, project_id, current_user.id)
+    except InvalidDocumentIdError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database operation failed. Please try again.",
+        ) from exc
+
+    if deleted_doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+
+    storage_key = deleted_doc.get("storage_path")
+    if isinstance(storage_key, str) and storage_key:
+        try:
+            storage.delete(storage_key)
+        except (StorageSecurityError, OSError):
+            # Missing or already-removed disk file should not block clean metadata deletion.
+            pass
+
+    return DocumentDeleteResponse(message="Document deleted successfully.", id=document_id)
