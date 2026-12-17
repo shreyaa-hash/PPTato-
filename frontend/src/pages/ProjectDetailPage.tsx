@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DashboardLayout } from '../components/dashboard/DashboardLayout'
+import { DeliverableStudio } from '../components/deliverables/DeliverableStudio'
 import { AIInsightModal } from '../components/documents/AIInsightModal'
 import { DocumentContentModal } from '../components/documents/DocumentContentModal'
 import { DocumentListSection } from '../components/documents/DocumentListSection'
@@ -509,6 +510,19 @@ export function ProjectDetailPage() {
               error={generationError}
               onSubmit={handleGeneratePresentation}
               onCancel={presentation ? () => setShowGeneratorForm(false) : undefined}
+            />
+          )}
+
+          {/* Deliverable Studio (available once a presentation exists) */}
+          {presentation && token && projectId && (
+            <DeliverableStudio
+              token={token}
+              projectId={projectId}
+              aiReady={aiReady}
+              onUnauthorized={() => {
+                void logout()
+                navigate('/login', { replace: true })
+              }}
             />
           )}
 

@@ -26,6 +26,8 @@ def serialize_presentation_document(doc: dict[str, Any]) -> dict[str, Any]:
         item.setdefault("elements", [])
         item.setdefault("padding", 32)
         item.setdefault("background_color", None)
+        item.setdefault("source_document_ids", [])
+        item.setdefault("source_versions", {})
         normalized_slides.append(item)
 
     return {
@@ -41,6 +43,7 @@ def serialize_presentation_document(doc: dict[str, Any]) -> dict[str, Any]:
         "theme": doc.get("theme") or PresentationTheme().model_dump(),
         "revision": doc.get("revision", 1),
         "source_documents": doc.get("source_documents", []),
+        "synced_source_versions": doc.get("synced_source_versions", {}),
         "generation_settings": doc.get("generation_settings", {}),
         "generation_metadata": doc.get("generation_metadata", {}),
         "slides": normalized_slides,
@@ -89,6 +92,7 @@ class PresentationRepository:
         tone: str,
         purpose: str,
         source_documents: list[dict[str, Any]],
+        synced_source_versions: dict[str, int] | None = None,
         generation_settings: dict[str, Any],
         generation_metadata: dict[str, Any],
         slides: list[dict[str, Any]],
@@ -107,6 +111,7 @@ class PresentationRepository:
             "purpose": purpose,
             "theme": theme or PresentationTheme().model_dump(),
             "source_documents": source_documents,
+            "synced_source_versions": synced_source_versions or {},
             "generation_settings": generation_settings,
             "generation_metadata": generation_metadata,
             "slides": slides,

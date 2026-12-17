@@ -30,6 +30,8 @@ def serialize_deliverable_document(doc: dict[str, Any]) -> dict[str, Any]:
         "title": doc["title"],
         "settings": doc.get("settings", {}),
         "content": doc.get("content", {}),
+        "source_document_ids": doc.get("source_document_ids", []),
+        "source_versions": doc.get("source_versions", {}),
         "generation_metadata": doc.get("generation_metadata", {}),
         "created_at": doc["created_at"],
         "updated_at": doc["updated_at"],
@@ -60,6 +62,8 @@ class DeliverableRepository:
         settings: dict[str, Any],
         content: dict[str, Any],
         generation_metadata: dict[str, Any],
+        source_document_ids: list[str] | None = None,
+        source_versions: dict[str, int] | None = None,
     ) -> dict[str, Any]:
         """Insert a validated deliverable record."""
         now = datetime.now(timezone.utc)
@@ -71,6 +75,8 @@ class DeliverableRepository:
             "title": title,
             "settings": settings,
             "content": content,
+            "source_document_ids": source_document_ids or [],
+            "source_versions": source_versions or {},
             "generation_metadata": generation_metadata,
             "created_at": now,
             "updated_at": now,

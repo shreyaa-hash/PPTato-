@@ -143,6 +143,8 @@ class DeliverableResponse(BaseModel):
     title: str
     settings: dict[str, Any] = Field(default_factory=dict)
     content: dict[str, Any]
+    source_document_ids: list[str] = Field(default_factory=list)
+    source_versions: dict[str, int] = Field(default_factory=dict)
     generation_metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime

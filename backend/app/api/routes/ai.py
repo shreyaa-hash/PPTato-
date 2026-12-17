@@ -48,7 +48,7 @@ async def get_ai_status(
     provider = ai_service.provider
     configured = provider.is_configured()
     reachable, message = await provider.check_connectivity()
-    provider_name = "proxion" if provider.provider_name == "proxion" else "ollama"
+    provider_name = provider.provider_name
     return AIProviderStatusResponse(
         provider=provider_name,
         configured=configured,

@@ -50,10 +50,13 @@ class Settings(BaseSettings):
     max_extracted_chars: int = Field(default=120000, ge=1000, le=500000)
 
     # AI Provider settings
-    ai_provider: Literal["proxion", "ollama"] = "proxion"
+    ai_provider: Literal["gemini", "proxion", "ollama"] = "gemini"
     proxion_api_base_url: str = "https://api.proxion.in/v1"
     proxion_api_key: SecretStr | None = None
     proxion_model: str = "gpt-4o-mini"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_api_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     ai_timeout_seconds: float = Field(default=120.0, ge=5.0, le=600.0)
     ai_generation_timeout_seconds: float = Field(default=180.0, ge=10.0, le=600.0)
     ai_max_retries: int = Field(default=1, ge=0, le=3)
@@ -102,6 +105,13 @@ class Settings(BaseSettings):
     @property
     def is_ai_configured(self) -> bool:
         """Return True when the active AI provider has required credentials/URL."""
+        if self.ai_provider == "gemini":
+            return bool(
+                self.gemini_api_base_url.strip()
+                and self.gemini_model.strip()
+                and self.gemini_api_key is not None
+                and self.gemini_api_key.get_secret_value().strip()
+            )
         if self.ai_provider == "proxion":
             return bool(
                 self.proxion_api_base_url.strip()

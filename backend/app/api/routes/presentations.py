@@ -102,6 +102,7 @@ async def _load_owned_sources(
                 original_filename=doc["original_filename"],
                 file_type=doc["file_type"],
                 extracted_text=extracted_text,
+                version_number=int(doc.get("current_version", 1)),
             )
         )
         refs.append(
@@ -157,6 +158,7 @@ async def _execute_and_persist_generation(
             tone=settings_payload.tone,
             purpose=settings_payload.purpose,
             source_documents=refs,
+            synced_source_versions=result.synced_source_versions,
             generation_settings=settings_payload.model_dump(),
             generation_metadata=result.metadata,
             slides=result.slides,
@@ -331,6 +333,41 @@ async def _load_existing_presentation_or_404(
     return presentation
 
 
+async def _validate_slide_source_ids(
+    *,
+    slides: list[PresentationSlide],
+    project_id: str,
+    owner_id: str,
+    doc_repo: DocumentRepository,
+) -> None:
+    """Reject any slide source_document_ids that do not belong to the owned project."""
+    referenced_ids: set[str] = set()
+    for slide in slides:
+        for doc_id in slide.source_document_ids:
+            cleaned = doc_id.strip()
+            if cleaned:
+                referenced_ids.add(cleaned)
+
+    for doc_id in referenced_ids:
+        try:
+            doc = await doc_repo.get_by_id_for_owner(
+                doc_id,
+                project_id,
+                owner_id,
+                include_content=False,
+            )
+        except InvalidDocumentIdError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid source document ID: {doc_id}",
+            ) from exc
+        if doc is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Source document '{doc_id}' not found in this project.",
+            )
+
+
 @router.put(
     "/presentation",
     response_model=PresentationResponse,
@@ -341,10 +378,17 @@ async def update_project_presentation(
     payload: PresentationUpdateRequest,
     current_user: UserResponse = Depends(get_current_user),
     project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
     presentation_repo: PresentationRepository = Depends(get_presentation_repository),
 ) -> PresentationResponse:
     """Persist edited slides, theme, and visual elements for an owned project."""
     await _ensure_owned_project(project_id, current_user.id, project_repo)
+    await _validate_slide_source_ids(
+        slides=payload.slides,
+        project_id=project_id,
+        owner_id=current_user.id,
+        doc_repo=doc_repo,
+    )
     normalized_slides = _normalize_slides_for_save(payload.slides)
 
     try:

@@ -68,6 +68,7 @@ class SourceDocumentInput:
     original_filename: str
     file_type: str
     extracted_text: str
+    version_number: int = 1
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ class GenerationResult:
     description: str
     slides: list[dict[str, Any]]
     metadata: dict[str, Any]
+    synced_source_versions: dict[str, int]
 
 
 def _normalize_slide_payload(raw_data: Any) -> Any:
@@ -206,6 +208,17 @@ class PresentationGeneratorService:
             else "Do NOT invent fabricated statistics, fake citations, or unverified references."
         )
 
+        source_field_line = (
+            ',\n      "source_document_ids": string[]'
+            if source_context
+            else ""
+        )
+        source_rule_line = (
+            "- Include \"source_document_ids\" on each slide listing only the exact Document IDs from SOURCE MATERIAL used for that slide.\n"
+            if source_context
+            else ""
+        )
+
         system_prompt = (
             "You are PPTato's presentation architect. Generate a cohesive, non-repetitive "
             "presentation deck and respond ONLY with a valid JSON object matching this schema:\n"
@@ -221,7 +234,8 @@ class PresentationGeneratorService:
             '      "subtitle": string | null,\n'
             '      "key_points": string[],\n'
             '      "content": string,\n'
-            '      "notes": string | null\n'
+            '      "notes": string | null'
+            f"{source_field_line}\n"
             "    }\n"
             "  ]\n"
             "}\n"
@@ -230,6 +244,7 @@ class PresentationGeneratorService:
             "- Keep bullet points concise and explanations clear.\n"
             f"- Language: {settings.language}. Tone: {settings.tone}. Audience: {settings.audience}.\n"
             f"- {grounding_rule}\n"
+            f"{source_rule_line}"
             "- Output raw JSON only with no markdown fences or commentary."
         )
 
@@ -310,20 +325,29 @@ class PresentationGeneratorService:
                 raise last_error
 
             final_title = settings.title or validated.title
-            slides_dicts = [
-                PresentationSlide(
-                    id=slide.id or uuid4().hex[:12],
-                    slide_number=idx,
-                    slide_type=slide.slide_type,
-                    layout=slide.layout,
-                    title=slide.title,
-                    subtitle=slide.subtitle,
-                    key_points=slide.key_points,
-                    content=slide.content,
-                    notes=slide.notes,
-                ).model_dump()
-                for idx, slide in enumerate(validated.slides, start=1)
-            ]
+            version_by_id = {src.id: src.version_number for src in sources}
+            slides_dicts = []
+            for idx, slide in enumerate(validated.slides, start=1):
+                # Only keep verified source_document_ids that belong to the selected sources.
+                verified_ids = [
+                    sid for sid in slide.source_document_ids if sid in version_by_id
+                ]
+                verified_versions = {sid: version_by_id[sid] for sid in verified_ids}
+                slides_dicts.append(
+                    PresentationSlide(
+                        id=slide.id or uuid4().hex[:12],
+                        slide_number=idx,
+                        slide_type=slide.slide_type,
+                        layout=slide.layout,
+                        title=slide.title,
+                        subtitle=slide.subtitle,
+                        key_points=slide.key_points,
+                        content=slide.content,
+                        notes=slide.notes,
+                        source_document_ids=verified_ids,
+                        source_versions=verified_versions,
+                    ).model_dump()
+                )
 
             metadata = {
                 "provider": self._provider.provider_name,
@@ -341,6 +365,7 @@ class PresentationGeneratorService:
                 description=validated.description,
                 slides=slides_dicts,
                 metadata=metadata,
+                synced_source_versions=version_by_id,
             )
         finally:
             self._active_generations.discard(lock_key)

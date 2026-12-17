@@ -5,11 +5,13 @@ from pymongo.errors import PyMongoError
 
 from app.api.dependencies.auth import get_current_user, get_project_repository
 from app.api.dependencies.services import (
+    get_deliverable_repository,
     get_document_repository,
     get_presentation_repository,
     get_storage_backend,
 )
 from app.db.mongodb import mongodb_manager
+from app.db.repositories.deliverable_repository import DeliverableRepository
 from app.db.repositories.document_repository import DocumentRepository
 from app.db.repositories.presentation_repository import PresentationRepository
 from app.db.repositories.project_repository import InvalidProjectIdError, ProjectRepository
@@ -178,14 +180,16 @@ async def delete_project(
     repo: ProjectRepository = Depends(get_project_repository),
     doc_repo: DocumentRepository = Depends(get_document_repository),
     presentation_repo: PresentationRepository = Depends(get_presentation_repository),
+    deliverable_repo: DeliverableRepository = Depends(get_deliverable_repository),
     storage: StorageBackend = Depends(get_storage_backend),
 ) -> ProjectDeleteResponse:
-    """Permanently delete a project, its presentation, and its uploaded documents."""
+    """Permanently delete a project, its presentation, deliverables, and uploaded documents."""
     try:
         deleted = await repo.delete_for_owner(project_id, current_user.id)
         if deleted:
             storage_keys = await doc_repo.delete_all_for_project(project_id, current_user.id)
             await presentation_repo.delete_for_project(project_id, current_user.id)
+            await deliverable_repo.delete_all_for_project(project_id, current_user.id)
         else:
             storage_keys = []
     except InvalidProjectIdError as exc:

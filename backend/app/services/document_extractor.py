@@ -1,5 +1,6 @@
 """Upload validation and structured text extraction for PDF, DOCX, and PPTX files."""
 
+import hashlib
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -242,6 +243,12 @@ def _extract_pptx(content: bytes, max_chars: int) -> ExtractionResult:
         raise CorruptedDocumentError("Unable to parse PPTX file. It may be corrupted.") from exc
 
     return _finalize_text(chunks, max_chars=max_chars, slide_count=slide_count)
+
+
+def compute_text_sha256(text: str) -> str:
+    """Compute a deterministic SHA-256 hex digest from extracted text."""
+    normalized = text.strip().encode("utf-8")
+    return hashlib.sha256(normalized).hexdigest()
 
 
 def extract_document_text(

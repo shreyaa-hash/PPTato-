@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api.dependencies.auth import get_project_repository, get_user_repository
 from app.api.dependencies.services import (
+    get_deliverable_repository,
     get_document_repository,
     get_presentation_repository,
     get_storage_backend,
@@ -170,12 +171,19 @@ class _NoopPresentationRepo:
         return False
 
 
+class _NoopDeliverableRepo:
+    async def delete_all_for_project(self, project_id: str, owner_id: str) -> int:
+        del project_id, owner_id
+        return 0
+
+
 @pytest.fixture()
 def project_client() -> TestClient:
     user_repo = InMemoryUserRepo()
     project_repo = InMemoryProjectRepo()
     doc_repo = _NoopDocRepo()
     presentation_repo = _NoopPresentationRepo()
+    deliverable_repo = _NoopDeliverableRepo()
     storage = _NoopStorage()
     test_settings = Settings(
         mongodb_uri=None,
@@ -187,6 +195,7 @@ def project_client() -> TestClient:
     app.dependency_overrides[get_project_repository] = lambda: project_repo
     app.dependency_overrides[get_document_repository] = lambda: doc_repo
     app.dependency_overrides[get_presentation_repository] = lambda: presentation_repo
+    app.dependency_overrides[get_deliverable_repository] = lambda: deliverable_repo
     app.dependency_overrides[get_storage_backend] = lambda: storage
     app.dependency_overrides[get_settings] = lambda: test_settings
     client = TestClient(app)

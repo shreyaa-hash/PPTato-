@@ -51,7 +51,7 @@ class StructuredSlidesOutput(BaseModel):
 class AIProviderStatusResponse(BaseModel):
     """Non-secret configuration & connectivity status of the active AI provider."""
 
-    provider: Literal["proxion", "ollama"]
+    provider: Literal["gemini", "proxion", "ollama"]
     configured: bool
     reachable: bool
     model: str

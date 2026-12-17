@@ -18,8 +18,10 @@ from app.core.config import Settings, get_settings
 from app.db.repositories.document_repository import (
     InvalidDocumentIdError,
     serialize_document_metadata,
+    serialize_document_version,
 )
 from app.main import app
+from app.services.document_extractor import compute_text_sha256
 from app.services.storage import LocalStorageBackend
 from tests.test_projects import InMemoryProjectRepo, InMemoryUserRepo
 
@@ -27,6 +29,7 @@ from tests.test_projects import InMemoryProjectRepo, InMemoryUserRepo
 class InMemoryDocumentRepo:
     def __init__(self) -> None:
         self.docs: dict[str, dict[str, Any]] = {}
+        self.versions: dict[str, list[dict[str, Any]]] = {}
 
     async def ensure_indexes(self) -> None:
         return None
@@ -55,6 +58,8 @@ class InMemoryDocumentRepo:
     ) -> dict[str, Any]:
         now = datetime.now(timezone.utc)
         oid = ObjectId()
+        doc_id_str = str(oid)
+        content_hash = compute_text_sha256(extracted_text)
         doc = {
             "_id": oid,
             "owner_id": owner_id,
@@ -68,10 +73,149 @@ class InMemoryDocumentRepo:
             "extraction_status": extraction_status,
             "extraction_metadata": extraction_metadata,
             "extracted_text": extracted_text,
+            "current_version": 1,
+            "content_hash": content_hash,
+            "tags": [],
+            "source_group": None,
             "created_at": now,
             "updated_at": now,
         }
-        self.docs[str(oid)] = doc
+        self.docs[doc_id_str] = doc
+        self.versions[doc_id_str] = [
+            {
+                "_id": ObjectId(),
+                "document_id": doc_id_str,
+                "project_id": project_id,
+                "owner_id": owner_id,
+                "version_number": 1,
+                "original_filename": original_filename,
+                "stored_filename": stored_filename,
+                "file_type": file_type,
+                "mime_type": mime_type,
+                "file_size": file_size,
+                "storage_path": storage_path,
+                "extraction_status": extraction_status,
+                "extraction_metadata": extraction_metadata,
+                "extracted_text": extracted_text,
+                "content_hash": content_hash,
+                "created_at": now,
+            }
+        ]
+        return serialize_document_metadata(doc)
+
+    async def add_document_version(
+        self,
+        *,
+        document_id: str,
+        project_id: str,
+        owner_id: str,
+        original_filename: str,
+        stored_filename: str,
+        file_type: str,
+        mime_type: str,
+        file_size: int,
+        storage_path: str,
+        extraction_status: str,
+        extraction_metadata: dict[str, Any],
+        extracted_text: str,
+    ) -> dict[str, Any] | None:
+        self._validate_id(document_id)
+        doc = self.docs.get(document_id)
+        if doc is None or doc["project_id"] != project_id or doc["owner_id"] != owner_id:
+            return None
+
+        new_hash = compute_text_sha256(extracted_text)
+        current_version = int(doc.get("current_version", 1))
+        versions = self.versions.setdefault(document_id, [])
+
+        if doc.get("content_hash") == new_hash and versions:
+            latest = max(versions, key=lambda v: v["version_number"])
+            return {
+                "document": serialize_document_metadata(doc),
+                "version": serialize_document_version(latest),
+                "content_changed": False,
+                "message": "Uploaded file has identical content to the current version. No new version created.",
+            }
+
+        now = datetime.now(timezone.utc)
+        next_version = current_version + 1
+        version_record = {
+            "_id": ObjectId(),
+            "document_id": document_id,
+            "project_id": project_id,
+            "owner_id": owner_id,
+            "version_number": next_version,
+            "original_filename": original_filename,
+            "stored_filename": stored_filename,
+            "file_type": file_type,
+            "mime_type": mime_type,
+            "file_size": file_size,
+            "storage_path": storage_path,
+            "extraction_status": extraction_status,
+            "extraction_metadata": extraction_metadata,
+            "extracted_text": extracted_text,
+            "content_hash": new_hash,
+            "created_at": now,
+        }
+        versions.append(version_record)
+        doc.update(
+            {
+                "original_filename": original_filename,
+                "stored_filename": stored_filename,
+                "file_type": file_type,
+                "mime_type": mime_type,
+                "file_size": file_size,
+                "storage_path": storage_path,
+                "extraction_status": extraction_status,
+                "extraction_metadata": extraction_metadata,
+                "extracted_text": extracted_text,
+                "current_version": next_version,
+                "content_hash": new_hash,
+                "updated_at": now,
+            }
+        )
+        return {
+            "document": serialize_document_metadata(doc),
+            "version": serialize_document_version(version_record),
+            "content_changed": True,
+            "message": f"Uploaded version v{next_version} successfully.",
+        }
+
+    async def list_versions_for_owner(
+        self,
+        document_id: str,
+        project_id: str,
+        owner_id: str,
+    ) -> list[dict[str, Any]]:
+        self._validate_id(document_id)
+        doc = self.docs.get(document_id)
+        if doc is None or doc["project_id"] != project_id or doc["owner_id"] != owner_id:
+            return []
+        versions = sorted(
+            self.versions.get(document_id, []),
+            key=lambda v: v["version_number"],
+            reverse=True,
+        )
+        return [serialize_document_version(v) for v in versions]
+
+    async def update_metadata_for_owner(
+        self,
+        *,
+        document_id: str,
+        project_id: str,
+        owner_id: str,
+        tags: list[str] | None = None,
+        source_group: str | None = None,
+    ) -> dict[str, Any] | None:
+        self._validate_id(document_id)
+        doc = self.docs.get(document_id)
+        if doc is None or doc["project_id"] != project_id or doc["owner_id"] != owner_id:
+            return None
+        if tags is not None:
+            doc["tags"] = tags
+        if source_group is not None:
+            doc["source_group"] = source_group.strip() or None
+        doc["updated_at"] = datetime.now(timezone.utc)
         return serialize_document_metadata(doc)
 
     async def list_by_project_for_owner(
@@ -113,8 +257,15 @@ class InMemoryDocumentRepo:
         doc = self.docs.get(document_id)
         if doc is None or doc["project_id"] != project_id or doc["owner_id"] != owner_id:
             return None
+        paths = [
+            v["storage_path"]
+            for v in self.versions.pop(document_id, [])
+            if v.get("storage_path")
+        ]
+        if doc.get("storage_path") and doc["storage_path"] not in paths:
+            paths.append(doc["storage_path"])
         del self.docs[document_id]
-        return {"_id": doc["_id"], "storage_path": doc["storage_path"]}
+        return {"_id": doc["_id"], "storage_paths": paths}
 
     async def delete_all_for_project(self, project_id: str, owner_id: str) -> list[str]:
         keys: list[str] = []
@@ -124,7 +275,11 @@ class InMemoryDocumentRepo:
             if doc["project_id"] == project_id and doc["owner_id"] == owner_id
         ]
         for key in to_delete:
-            keys.append(self.docs[key]["storage_path"])
+            for v in self.versions.pop(key, []):
+                if v.get("storage_path"):
+                    keys.append(v["storage_path"])
+            if self.docs[key].get("storage_path") and self.docs[key]["storage_path"] not in keys:
+                keys.append(self.docs[key]["storage_path"])
             del self.docs[key]
         return keys
 

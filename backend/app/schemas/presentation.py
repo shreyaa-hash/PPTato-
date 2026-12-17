@@ -138,6 +138,8 @@ class PresentationSlide(BaseModel):
     background_color: str | None = Field(default=None, max_length=32)
     padding: int = Field(default=32, ge=8, le=80)
     elements: list[SlideElement] = Field(default_factory=list)
+    source_document_ids: list[str] = Field(default_factory=list)
+    source_versions: dict[str, int] = Field(default_factory=dict)
 
     @field_validator("title")
     @classmethod
@@ -294,6 +296,7 @@ class PresentationResponse(BaseModel):
     theme: PresentationTheme = Field(default_factory=PresentationTheme)
     revision: int = 1
     source_documents: list[SourceDocumentRef] = Field(default_factory=list)
+    synced_source_versions: dict[str, int] = Field(default_factory=dict)
     generation_settings: GenerationSettingsSchema
     generation_metadata: dict[str, Any] = Field(default_factory=dict)
     slides: list[PresentationSlide]

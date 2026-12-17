@@ -12,9 +12,11 @@ MAX_REMOTE_IMAGE_BYTES = 5 * 1024 * 1024
 
 
 def sanitize_export_filename(title: str, extension: str) -> str:
-    """Build a safe download filename from a presentation title."""
+    """Build a safe ASCII download filename from a presentation or deliverable title."""
     ext = extension.lower().lstrip(".")
-    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "", title or "").strip()
+    normalized = (title or "").replace("\u2014", "-").replace("\u2013", "-")
+    ascii_only = normalized.encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "", ascii_only).strip()
     cleaned = re.sub(r"\s+", "_", cleaned)
     cleaned = cleaned.strip("._-")[:80]
     base = cleaned or "PPTato_Presentation"

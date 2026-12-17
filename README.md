@@ -4,7 +4,7 @@
 
 An AI-powered presentation creation and editing workspace.
 
-> **Current Status:** Phase 8 — AI Presentation Assistant
+> **Current Status:** Phase 9 — Deliverable Studio
 
 ## Technology Stack
 
@@ -182,6 +182,12 @@ npm run dev
 | `POST` | `/api/projects/{project_id}/presentation/export/pdf` | Export saved presentation as 16:9 PDF (`.pdf`) |
 | `POST` | `/api/projects/{project_id}/presentation/assistant/chat` | Context-aware AI assistant chat with optional edit proposals |
 | `POST` | `/api/projects/{project_id}/presentation/assistant/suggest` | Targeted AI actions (improve, rewrite, expand, shorten, review) |
+| `GET` | `/api/projects/{project_id}/deliverables` | List saved deliverables for a project |
+| `POST` | `/api/projects/{project_id}/deliverables/generate` | Generate Speaker Notes, Handouts, Reports, or Quizzes |
+| `PATCH` | `/api/projects/{project_id}/deliverables/{deliverable_id}` | Edit saved deliverable content |
+| `POST` | `/api/projects/{project_id}/deliverables/{deliverable_id}/regenerate` | Regenerate deliverable while preserving previous on failure |
+| `DELETE` | `/api/projects/{project_id}/deliverables/{deliverable_id}` | Delete a saved deliverable |
+| `POST` | `/api/projects/{project_id}/deliverables/{deliverable_id}/export/{format}` | Export deliverable to `pdf` or `docx` |
 | `POST` | `/api/ai/slides/generate-json` | Reusable structured slide JSON generation |
 
 Run backend tests:

@@ -5,6 +5,12 @@ import type {
   AssistantSuggestPayload,
 } from '../types/assistant'
 import type {
+  Deliverable,
+  DeliverableGeneratePayload,
+  DeliverableListResponse,
+  DeliverableType,
+} from '../types/deliverable'
+import type {
   AuthResponse,
   LoginPayload,
   LogoutResponse,
@@ -511,4 +517,123 @@ export async function requestAssistantSuggestion(
       timeoutMs: 120000,
     },
   )
+}
+
+export async function fetchDeliverables(
+  token: string,
+  projectId: string,
+  deliverableType?: DeliverableType,
+): Promise<DeliverableListResponse> {
+  const query = deliverableType ? `?deliverable_type=${encodeURIComponent(deliverableType)}` : ''
+  return authorizedRequest<DeliverableListResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/deliverables${query}`,
+    token,
+    { fallbackError: 'Unable to load deliverables.' },
+  )
+}
+
+export async function generateDeliverable(
+  token: string,
+  projectId: string,
+  payload: DeliverableGeneratePayload,
+): Promise<Deliverable> {
+  return authorizedRequest<Deliverable>(
+    `/api/projects/${encodeURIComponent(projectId)}/deliverables/generate`,
+    token,
+    {
+      method: 'POST',
+      body: payload,
+      fallbackError: 'Unable to generate deliverable.',
+      timeoutMs: env.aiGenerationTimeoutMs,
+    },
+  )
+}
+
+export async function updateDeliverable(
+  token: string,
+  projectId: string,
+  deliverableId: string,
+  payload: { title?: string; content: unknown },
+): Promise<Deliverable> {
+  return authorizedRequest<Deliverable>(
+    `/api/projects/${encodeURIComponent(projectId)}/deliverables/${encodeURIComponent(deliverableId)}`,
+    token,
+    {
+      method: 'PATCH',
+      body: payload,
+      fallbackError: 'Unable to save deliverable changes.',
+    },
+  )
+}
+
+export async function regenerateDeliverable(
+  token: string,
+  projectId: string,
+  deliverableId: string,
+): Promise<Deliverable> {
+  return authorizedRequest<Deliverable>(
+    `/api/projects/${encodeURIComponent(projectId)}/deliverables/${encodeURIComponent(deliverableId)}/regenerate`,
+    token,
+    {
+      method: 'POST',
+      fallbackError: 'Unable to regenerate deliverable.',
+      timeoutMs: env.aiGenerationTimeoutMs,
+    },
+  )
+}
+
+export async function deleteDeliverable(
+  token: string,
+  projectId: string,
+  deliverableId: string,
+): Promise<{ message: string; id: string }> {
+  return authorizedRequest<{ message: string; id: string }>(
+    `/api/projects/${encodeURIComponent(projectId)}/deliverables/${encodeURIComponent(deliverableId)}`,
+    token,
+    {
+      method: 'DELETE',
+      fallbackError: 'Unable to delete deliverable.',
+    },
+  )
+}
+
+export async function exportDeliverableFile(
+  token: string,
+  projectId: string,
+  deliverableId: string,
+  format: 'pdf' | 'docx',
+  fallbackTitle: string,
+  includeAnswers = true,
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(
+    `${env.apiBaseUrl}/api/projects/${encodeURIComponent(projectId)}/deliverables/${encodeURIComponent(deliverableId)}/export/${format}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ include_answers: includeAnswers }),
+    },
+  )
+
+  if (!response.ok) {
+    const message = await parseErrorMessage(
+      response,
+      `Unable to export deliverable as ${format.toUpperCase()}.`,
+    )
+    throw new ApiError(message, response.status)
+  }
+
+  const disposition = response.headers.get('Content-Disposition') || ''
+  const match = disposition.match(/filename="?([^"]+)"?/i)
+  const safeBase =
+    (fallbackTitle || 'PPTato_Deliverable')
+      .replace(/[<>:"/\\|?*]+/g, '')
+      .trim()
+      .replace(/\s+/g, '_') || 'PPTato_Deliverable'
+  return {
+    blob: await response.blob(),
+    filename: match?.[1] || `${safeBase}.${format}`,
+  }
 }
