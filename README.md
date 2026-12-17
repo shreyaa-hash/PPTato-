@@ -11,6 +11,8 @@
   <a href="https://pptato.onrender.com/docs"><strong>📚 API Docs</strong></a>
   &nbsp;•&nbsp;
   <a href="https://pptato.onrender.com/api/health"><strong>⚡ API Health</strong></a>
+  &nbsp;•&nbsp;
+  <a href="https://github.com/shreyaa-hash/PPTato-"><strong>💻 Source Code</strong></a>
 </p>
 
 <p align="center">
