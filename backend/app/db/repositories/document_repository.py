@@ -325,6 +325,69 @@ class DocumentRepository:
         docs = await cursor.to_list(length=None)
         return [serialize_document_version(doc) for doc in docs]
 
+    async def restore_version_for_owner(
+        self,
+        document_id: str,
+        version_number: int,
+        project_id: str,
+        owner_id: str,
+    ) -> dict[str, Any] | None:
+        """Restore an immutable source version as a new recoverable current version."""
+        oid = _parse_object_id(document_id)
+        existing = await self._documents.find_one(
+            {"_id": oid, "project_id": project_id, "owner_id": owner_id}
+        )
+        if existing is None:
+            return None
+        version = await self._versions.find_one({
+            "document_id": document_id,
+            "project_id": project_id,
+            "owner_id": owner_id,
+            "version_number": version_number,
+        })
+        if version is None:
+            return None
+        now = datetime.now(timezone.utc)
+        next_version = int(existing.get("current_version", 1)) + 1
+        restored = {
+            "document_id": document_id,
+            "project_id": project_id,
+            "owner_id": owner_id,
+            "version_number": next_version,
+            "original_filename": version["original_filename"],
+            "stored_filename": version.get("stored_filename", ""),
+            "file_type": version["file_type"],
+            "mime_type": version["mime_type"],
+            "file_size": version["file_size"],
+            "storage_path": version.get("storage_path", ""),
+            "extraction_status": version["extraction_status"],
+            "extraction_metadata": version.get("extraction_metadata", {}),
+            "extracted_text": version.get("extracted_text", ""),
+            "content_hash": version["content_hash"],
+            "content_changed": True,
+            "created_at": now,
+        }
+        await self._versions.insert_one(restored)
+        updated = await self._documents.find_one_and_update(
+            {"_id": oid, "project_id": project_id, "owner_id": owner_id},
+            {"$set": {
+                "original_filename": restored["original_filename"],
+                "stored_filename": restored["stored_filename"],
+                "file_type": restored["file_type"],
+                "mime_type": restored["mime_type"],
+                "file_size": restored["file_size"],
+                "storage_path": restored["storage_path"],
+                "extraction_status": restored["extraction_status"],
+                "extraction_metadata": restored["extraction_metadata"],
+                "extracted_text": restored["extracted_text"],
+                "current_version": next_version,
+                "content_hash": restored["content_hash"],
+                "updated_at": now,
+            }},
+            return_document=True,
+        )
+        return serialize_document_metadata(updated) if updated else None
+
     async def update_metadata_for_owner(
         self,
         document_id: str,

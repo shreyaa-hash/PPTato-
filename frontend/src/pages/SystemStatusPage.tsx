@@ -34,7 +34,7 @@ export function SystemStatusPage() {
   }, [checkConnections])
 
   return (
-    <div className="min-h-screen bg-[#FAF9FF] text-slate-900">
+    <div className="min-h-screen bg-app-bg text-main-text">
       <Navbar />
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <section className="rounded-2xl border border-purple-100 bg-white p-8 shadow-sm">

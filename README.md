@@ -4,14 +4,18 @@
 
 An AI-powered presentation creation and editing workspace.
 
-> **Current Status:** Phase 9 — Deliverable Studio
+> **Current Status:** Phases 1–13 implemented, with live Gemini/Atlas credentials requiring manual deployment verification.
+
+## Frontend Design
+
+PPTato uses a "Soft Modern Tech" light visual system: cloud-white and neutral surfaces, deep ink typography, subtle lavender selections, and muted-indigo actions. Shared design tokens and component patterns are defined in `frontend/src/index.css`.
 
 ## Technology Stack
 
 - **Frontend:** React 19, Vite 6, TypeScript, Tailwind CSS v4, React Router, Lucide Icons
 - **Backend:** Python 3.14, FastAPI, Uvicorn, Pydantic v2 (`pydantic-settings`), `pwdlib[argon2]`, `PyJWT`, `PyMuPDF`, `python-docx`, `python-pptx`, `httpx`
 - **Database:** MongoDB Atlas (`pymongo` async client + `dnspython` + `certifi`)
-- **AI:** Proxion OpenAI-compatible API (`https://api.proxion.in/v1`), behind a provider-independent `AIProvider` interface for future Ollama / open-source support
+- **AI:** Google Gemini is the primary configurable provider behind the provider-independent `AIProvider` interface. Proxion remains supported.
 - **Presentation Generation (Upcoming Phases):** `python-pptx`
 
 ---
@@ -210,3 +214,42 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/health/db"
 
 - Never commit `.env` files, API keys, or MongoDB Atlas credentials.
 - `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `.venv/`, `node_modules/`, `dist/`, and generated artifacts.
+
+## Product Features
+
+- Smart source documents with tags, groups, immutable version history, SHA-256 hashes and dependency tracking.
+- FlowSync synchronization runs with impact analysis, approval, snapshots and rollback.
+- Reusable workflows with ordered steps, execution history, retry and cancellation.
+- Project sharing with owner/editor/viewer roles.
+- Project and slide comments, resolution, and activity history.
+- Usage tracking, current-month totals, operation categories and configurable demo limits.
+- Gemini primary-provider configuration; manual editing and exports remain available when AI is unavailable.
+
+## Frontend Checks
+
+```powershell
+cd C:\PPTato\frontend
+npm run typecheck
+npm run test
+npm run build
+```
+
+## Production Preparation
+
+Use `.env.example` as a safe variable reference only. Create a real environment secret file outside source control and configure:
+
+- `ENVIRONMENT=production`
+- `DEBUG=false`
+- production `CORS_ORIGINS`
+- MongoDB Atlas URI and database name
+- strong `JWT_SECRET_KEY`
+- Gemini key and a configurable Gemini model
+- optional `USAGE_MONTHLY_AI_LIMIT` and `USAGE_MONTHLY_EXPORT_LIMIT`
+
+Deploy FastAPI behind HTTPS, deploy the Vite `dist` directory to a static host/CDN, and use persistent storage for uploaded source files. Verify:
+
+- `GET /api/health`
+- `GET /api/health/db`
+- `GET /api/ai/status`
+
+Never commit `.env`, MongoDB credentials, JWT secrets or Gemini API keys.

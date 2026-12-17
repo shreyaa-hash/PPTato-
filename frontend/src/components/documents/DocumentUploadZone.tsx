@@ -62,7 +62,7 @@ export function DocumentUploadZone({
   const displayedError = localError || error
 
   return (
-    <section className="rounded-3xl border border-purple-100 bg-white p-6 shadow-xs sm:p-7">
+    <section className="rounded-xl border border-app-border bg-white p-6 shadow-xs sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-slate-900">Source Documents</h3>
@@ -109,7 +109,7 @@ export function DocumentUploadZone({
             inputRef.current?.click()
           }
         }}
-        className={`mt-5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
+        className={`mt-5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition ${
           isDragging
             ? 'border-purple-500 bg-purple-50/80'
             : 'border-purple-200 bg-[#FAF9FF] hover:border-purple-300 hover:bg-purple-50/40'

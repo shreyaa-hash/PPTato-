@@ -1,8 +1,7 @@
-import { CheckCircle2, Loader2, Plus, RefreshCw, X } from 'lucide-react'
+import { CheckCircle2, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '../components/dashboard/DashboardLayout'
-import { PotatoMascot } from '../components/PotatoMascot'
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal'
 import { EmptyProjectsState } from '../components/projects/EmptyProjectsState'
 import { ProjectCard } from '../components/projects/ProjectCard'
@@ -33,6 +32,8 @@ export function DashboardPage() {
 
   const [renameTarget, setRenameTarget] = useState<Project | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'ready' | 'archived'>('all')
 
   const handleUnauthorized = useCallback(
     async (err: unknown): Promise<boolean> => {
@@ -127,6 +128,11 @@ export function DashboardPage() {
   }
 
   const firstName = user?.name?.split(' ')[0] || 'there'
+  const filteredProjects = projects.filter((project) => {
+    const matchesSearch = project.title.toLowerCase().includes(searchQuery.trim().toLowerCase())
+    const matchesStatus = statusFilter === 'all' || project.status === statusFilter
+    return matchesSearch && matchesStatus
+  })
 
   return (
     <DashboardLayout
@@ -134,31 +140,21 @@ export function DashboardPage() {
       onCreateProject={() => void handleCreateProject()}
       isCreating={isCreating}
     >
-      {/* Welcome Banner */}
-      <section className="rounded-3xl border border-purple-100 bg-white p-6 shadow-xs sm:p-8">
-        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div className="flex items-center gap-4">
-            <div className="hidden rounded-2xl bg-[#F5F3FF] p-2.5 sm:block">
-              <PotatoMascot className="h-14 w-14" mood="presenting" />
-            </div>
-            <div>
-              <span className="inline-flex items-center rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-700 ring-1 ring-purple-200/80">
-                Ideas in. Magic out.
-              </span>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-                Welcome back, {firstName}!
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Create a new presentation draft or pick up where you left off.
-              </p>
-            </div>
-          </div>
-
-          <button
+      <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-app-border bg-white px-5 py-5 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-semibold text-indigo">Ideas in. Magic out.</p>
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            Welcome back, {firstName}
+          </h2>
+          <p className="mt-1 text-sm text-secondary-text">
+            Create a new presentation or continue a recent project.
+          </p>
+        </div>
+        <button
             type="button"
             onClick={() => void handleCreateProject()}
             disabled={isCreating}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="pptato-primary-button shrink-0 px-4 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isCreating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -166,8 +162,7 @@ export function DashboardPage() {
               <Plus className="h-4 w-4" />
             )}
             <span>{isCreating ? 'Creating...' : 'Create Presentation'}</span>
-          </button>
-        </div>
+        </button>
       </section>
 
       {/* Feedback Banners */}
@@ -210,33 +205,56 @@ export function DashboardPage() {
 
       {/* Recent Projects Section */}
       <section className="mt-8">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Recent Projects</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-lg font-bold text-ink">Recent presentations</h3>
+            <p className="text-xs text-secondary-text">
               {isLoading
                 ? 'Loading your presentations...'
                 : `${projects.length} ${projects.length === 1 ? 'presentation' : 'presentations'}`}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => void loadProjects()}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-purple-50 disabled:opacity-60"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
         </div>
+
+        {!isLoading && !loadError && projects.length > 0 && (
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row">
+            <label className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-text" />
+              <input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search presentations"
+                className="pptato-input w-full py-2.5 pl-9 pr-3 text-sm text-main-text placeholder:text-slate-400"
+              />
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+              className="pptato-input px-3 py-2.5 text-sm text-main-text"
+            >
+              <option value="all">All statuses</option>
+              <option value="draft">Draft</option>
+              <option value="ready">Ready</option>
+              <option value="archived">Archived</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => void loadProjects()}
+              disabled={isLoading}
+              className="pptato-secondary-button px-3.5 py-2.5 text-xs disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-64 animate-pulse rounded-2xl border border-purple-100 bg-white p-5"
+                className="h-64 animate-pulse rounded-xl border border-app-border bg-white p-5"
               >
                 <div className="aspect-[16/9] rounded-xl bg-purple-50" />
                 <div className="mt-4 h-4 w-2/3 rounded bg-purple-100" />
@@ -260,9 +278,14 @@ export function DashboardPage() {
             onCreate={() => void handleCreateProject()}
             isCreating={isCreating}
           />
+        ) : filteredProjects.length === 0 ? (
+          <div className="rounded-xl border border-app-border bg-white px-6 py-10 text-center">
+            <p className="text-sm font-semibold text-main-text">No matching presentations</p>
+            <p className="mt-1 text-xs text-secondary-text">Try a different search or status filter.</p>
+          </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.map((project) => (
+            {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}

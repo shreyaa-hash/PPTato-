@@ -19,12 +19,12 @@ export function ProjectCard({
   onDelete,
 }: ProjectCardProps) {
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-purple-100 bg-white p-5 shadow-xs transition hover:border-purple-200 hover:shadow-sm">
+    <article className="pptato-card-hover group flex flex-col justify-between rounded-xl border border-app-border bg-white p-4 shadow-xs transition hover:border-purple-300">
       <div>
         {/* Minimal slide thumbnail preview */}
         <Link
           to={`/projects/${project.id}`}
-          className="flex aspect-[16/9] flex-col justify-between rounded-xl border border-purple-100 bg-[#F5F3FF] p-4 transition group-hover:border-purple-200"
+          className="flex aspect-[16/9] flex-col justify-between rounded-[10px] border border-app-border bg-lavender p-4 transition group-hover:border-purple-300"
         >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold capitalize text-purple-700 ring-1 ring-purple-200/80">

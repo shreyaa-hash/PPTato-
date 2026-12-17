@@ -1,4 +1,4 @@
-import { Activity, FolderKanban, Home, LogOut, Menu, Plus, X } from 'lucide-react'
+import { Activity, FolderKanban, Home, LogOut, Menu, Plus, Settings, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -32,14 +32,14 @@ export function DashboardLayout({
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
       isActive
-        ? 'bg-purple-600 text-white shadow-xs'
-        : 'text-slate-600 hover:bg-purple-50 hover:text-purple-700'
+        ? 'bg-lavender text-indigo'
+        : 'text-secondary-text hover:bg-cloud hover:text-ink'
     }`
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between p-3.5">
       <div>
-        <div className="flex items-center justify-between px-1 pb-5">
+        <div className="flex items-center justify-between px-1 pb-6">
           <BrandLogo showTagline />
           <button
             type="button"
@@ -59,7 +59,7 @@ export function DashboardLayout({
               onCreateProject()
             }}
             disabled={isCreating}
-            className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="pptato-primary-button mb-5 w-full px-4 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Plus className="h-4 w-4" />
             <span>{isCreating ? 'Creating...' : 'Create Presentation'}</span>
@@ -75,6 +75,10 @@ export function DashboardLayout({
             <Activity className="h-4 w-4" />
             <span>System Status</span>
           </NavLink>
+          <NavLink to="/settings" className={navLinkClass} onClick={() => setSidebarOpen(false)}>
+            <Settings className="h-4 w-4" />
+            <span>Usage & Workflows</span>
+          </NavLink>
           <Link
             to="/"
             onClick={() => setSidebarOpen(false)}
@@ -86,26 +90,25 @@ export function DashboardLayout({
         </nav>
       </div>
 
-      <div className="rounded-2xl border border-purple-100 bg-[#FAF9FF] p-4">
+      <div className="rounded-xl border border-app-border bg-subtle p-4">
         <div className="flex items-center gap-2.5">
           <PotatoMascot className="h-10 w-10 shrink-0" mood="happy" />
           <div>
             <p className="text-xs font-semibold text-slate-800">PPTato Workspace</p>
-            <p className="text-[11px] text-purple-600">Ideas in. Magic out.</p>
+            <p className="text-[11px] text-indigo">Ideas in. Magic out.</p>
           </div>
         </div>
         <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
-          Organize your presentation drafts here. Slide editing and AI creation arrive in upcoming
-          phases.
+          Organize presentations, sources and deliverables in one workspace.
         </p>
       </div>
     </div>
   )
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9FF] text-slate-900">
+    <div className="flex min-h-screen bg-app-bg text-main-text">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-purple-100 bg-white lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-app-border bg-white lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -116,7 +119,7 @@ export function DashboardLayout({
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 border-r border-purple-100 bg-white shadow-xl">
+          <aside className="relative z-10 h-full w-72 border-r border-app-border bg-white shadow-sm">
             {sidebarContent}
           </aside>
         </div>
@@ -124,7 +127,7 @@ export function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-purple-100 bg-white/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-app-border bg-white/94 backdrop-blur-md">
           <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
@@ -159,7 +162,7 @@ export function DashboardLayout({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="pptato-page-enter mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

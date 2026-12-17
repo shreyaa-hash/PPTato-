@@ -27,7 +27,7 @@ export function SlideThumbnailsSidebar({
   const [dropIndex, setDropIndex] = useState<number | null>(null)
 
   return (
-    <aside className="flex w-full flex-col border-b border-purple-100 bg-white lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+    <aside className="pptato-scrollbar flex w-full flex-col border-b border-app-border bg-white lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between border-b border-purple-50 px-4 py-3">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Slides ({slides.length})

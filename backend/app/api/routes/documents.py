@@ -469,6 +469,38 @@ async def list_document_versions(
     )
 
 
+@router.post(
+    "/{document_id}/versions/{version_number}/restore",
+    response_model=DocumentResponse,
+    summary="Safely restore an earlier immutable document version",
+)
+async def restore_document_version(
+    project_id: str,
+    document_id: str,
+    version_number: int,
+    current_user: UserResponse = Depends(get_current_user),
+    project_repo: ProjectRepository = Depends(get_project_repository),
+    doc_repo: DocumentRepository = Depends(get_document_repository),
+) -> DocumentResponse:
+    await _ensure_owned_project(project_id, current_user.id, project_repo)
+    if version_number < 1:
+        raise HTTPException(status_code=400, detail="Version number must be positive.")
+    try:
+        restored = await doc_repo.restore_version_for_owner(
+            document_id=document_id,
+            version_number=version_number,
+            project_id=project_id,
+            owner_id=current_user.id,
+        )
+    except InvalidDocumentIdError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except PyMongoError as exc:
+        raise HTTPException(status_code=503, detail="Unable to restore document version.") from exc
+    if restored is None:
+        raise HTTPException(status_code=404, detail="Document or version not found.")
+    return DocumentResponse(**restored)
+
+
 @router.patch(
     "/{document_id}",
     response_model=DocumentResponse,

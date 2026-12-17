@@ -8,8 +8,8 @@ interface EmptyProjectsStateProps {
 
 export function EmptyProjectsState({ onCreate, isCreating }: EmptyProjectsStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-purple-200 bg-white px-6 py-14 text-center">
-      <div className="rounded-3xl bg-[#F5F3FF] p-4">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-purple-200 bg-white px-6 py-14 text-center">
+      <div className="rounded-xl bg-lavender p-4">
         <PotatoMascot className="h-20 w-20" mood="presenting" />
       </div>
       <h3 className="mt-5 text-lg font-bold text-slate-900">No presentations yet</h3>

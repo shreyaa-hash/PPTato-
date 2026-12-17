@@ -47,6 +47,7 @@ class ProjectRepository:
 
     def __init__(self, db: Any) -> None:
         self._projects = db["projects"]
+        self._db = db
 
     async def ensure_indexes(self) -> None:
         """Create indexes supporting owner-scoped queries sorted by updated_at."""
@@ -81,6 +82,23 @@ class ProjectRepository:
         docs = await cursor.to_list(length=None)
         return [serialize_project_document(doc) for doc in docs]
 
+    async def list_for_user(self, user_id: str) -> list[dict[str, Any]]:
+        """Return owned projects plus projects shared with the authenticated user."""
+        owned = await self._projects.find(
+            {"owner_id": user_id}
+        ).sort("updated_at", DESCENDING).to_list(length=None)
+        owned_ids = {str(doc["_id"]) for doc in owned}
+        collaborators = await self._db["project_collaborators"].find(
+            {"user_id": user_id}
+        ).to_list(length=None)
+        shared_ids = [ObjectId(item["project_id"]) for item in collaborators if item["project_id"] not in owned_ids]
+        shared = await self._projects.find(
+            {"_id": {"$in": shared_ids}}
+        ).sort("updated_at", DESCENDING).to_list(length=None)
+        combined = owned + shared
+        combined.sort(key=lambda doc: doc["updated_at"], reverse=True)
+        return [serialize_project_document(doc) for doc in combined]
+
     async def get_by_id_for_owner(
         self,
         project_id: str,
@@ -89,6 +107,43 @@ class ProjectRepository:
         """Fetch a single project only if it belongs to owner_id."""
         oid = _parse_object_id(project_id)
         doc = await self._projects.find_one({"_id": oid, "owner_id": owner_id})
+        if doc is None:
+            return None
+        return serialize_project_document(doc)
+
+    async def get_for_user(self, project_id: str, user_id: str) -> tuple[dict[str, Any] | None, str | None]:
+        """Fetch project with the authenticated user's access role."""
+        oid = _parse_object_id(project_id)
+        doc = await self._projects.find_one({"_id": oid})
+        if doc is None:
+            return None, None
+        if doc["owner_id"] == user_id:
+            return serialize_project_document(doc), "owner"
+        access = await self._db["project_collaborators"].find_one(
+            {"project_id": project_id, "user_id": user_id},
+            {"role": 1},
+        )
+        if access is None:
+            return None, None
+        return serialize_project_document(doc), access["role"]
+
+    async def update_for_user(
+        self,
+        project_id: str,
+        user_id: str,
+        updates: dict[str, Any],
+        role: str,
+    ) -> dict[str, Any] | None:
+        """Update project if the role is owner or editor."""
+        if role not in ("owner", "editor"):
+            return None
+        oid = _parse_object_id(project_id)
+        patch = {**updates, "updated_at": datetime.now(timezone.utc)}
+        doc = await self._projects.find_one_and_update(
+            {"_id": oid},
+            {"$set": patch},
+            return_document=True,
+        )
         if doc is None:
             return None
         return serialize_project_document(doc)

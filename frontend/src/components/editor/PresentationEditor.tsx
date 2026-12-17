@@ -413,7 +413,7 @@ export function PresentationEditor({
   if (!activeSlide) return null
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF9FF]">
+    <div className="flex min-h-screen flex-col bg-app-bg">
       <EditorToolbar
         title={snapshot.title}
         saveStatus={saveStatus}
@@ -462,7 +462,7 @@ export function PresentationEditor({
           onAddSlide={handleAddSlide}
         />
 
-        <main className="flex flex-1 items-center justify-center overflow-auto bg-[#F3F0FA] p-4 sm:p-8">
+        <main className="flex flex-1 items-center justify-center overflow-auto bg-[#F8F5F8] p-4 sm:p-8">
           <SlideCanvas
             slide={activeSlide}
             theme={snapshot.theme}

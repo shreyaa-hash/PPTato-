@@ -75,7 +75,7 @@ export function ProductPage() {
 
   return (
     <DashboardLayout title="Usage & Workflows">
-      <div className="mb-6 flex gap-2 rounded-2xl border border-purple-100 bg-white p-2">
+      <div className="mb-6 flex gap-2 rounded-xl border border-app-border bg-white p-2">
         <button onClick={() => setTab('usage')} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ${tab === 'usage' ? 'bg-purple-600 text-white' : 'text-slate-600'}`}>
           <BarChart3 className="h-4 w-4" /> Usage
         </button>
@@ -86,7 +86,7 @@ export function ProductPage() {
 
       {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
       {loading ? (
-        <div className="rounded-2xl border border-purple-100 bg-white p-8 text-sm text-slate-500">Loading...</div>
+        <div className="rounded-xl border border-app-border bg-white p-8 text-sm text-slate-500">Loading...</div>
       ) : tab === 'usage' ? (
         <section className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-purple-100 bg-white p-5">

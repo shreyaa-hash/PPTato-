@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage'
 import { ProjectDetailPage } from './pages/ProjectDetailPage'
 import { SignupPage } from './pages/SignupPage'
 import { SystemStatusPage } from './pages/SystemStatusPage'
+import { ProductPage } from './pages/ProductPage'
 
 function App() {
   return (
@@ -32,6 +33,10 @@ function App() {
                 <ProjectDetailPage />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/settings"
+            element={<ProtectedRoute><ProductPage /></ProtectedRoute>}
           />
           <Route path="/workspace" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

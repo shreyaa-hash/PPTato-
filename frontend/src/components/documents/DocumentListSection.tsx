@@ -35,7 +35,7 @@ export function DocumentListSection({
 }: DocumentListSectionProps) {
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center rounded-3xl border border-purple-100 bg-white py-12">
+      <div className="flex items-center justify-center rounded-xl border border-app-border bg-white py-12">
         <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
         <span className="ml-2.5 text-sm font-medium text-slate-500">Loading documents...</span>
       </div>
@@ -44,8 +44,8 @@ export function DocumentListSection({
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-3xl border border-purple-100 bg-white p-8 text-center">
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5F3FF] text-purple-600">
+      <div className="rounded-xl border border-app-border bg-white p-8 text-center">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-lavender text-plum">
           <FileText className="h-5 w-5" />
         </div>
         <h4 className="mt-3 text-sm font-bold text-slate-900">No documents uploaded yet</h4>

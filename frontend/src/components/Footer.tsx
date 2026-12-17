@@ -3,12 +3,12 @@ import { BrandLogo } from './BrandLogo'
 
 export function Footer() {
   return (
-    <footer className="border-t border-purple-100 bg-white">
+    <footer className="border-t border-app-border bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div>
           <BrandLogo size="sm" showTagline />
           <p className="mt-2 text-xs text-slate-500">
-            AI-powered presentation creation and editing workspace.
+            Prompts, documents and ideas — shaped into slides worth sharing.
           </p>
         </div>
 
@@ -17,7 +17,10 @@ export function Footer() {
             Features
           </a>
           <a href="#preview" className="transition hover:text-purple-700">
-            Product Preview
+            Preview
+          </a>
+          <a href="#deliverables" className="transition hover:text-purple-700">
+            Deliverables
           </a>
           <Link to="/login" className="transition hover:text-purple-700">
             Login

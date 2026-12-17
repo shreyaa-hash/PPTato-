@@ -39,6 +39,17 @@ import type {
   ProjectListResponse,
   UpdateProjectPayload,
 } from '../types/project'
+import type {
+  ActivityItem,
+  Collaborator,
+  CollaboratorRole,
+  CommentItem,
+  FlowSyncRun,
+  UsageSummary,
+  Workflow,
+  WorkflowRun,
+  WorkflowStep,
+} from '../types/product'
 
 export class ApiError extends Error {
   status: number
@@ -636,4 +647,146 @@ export async function exportDeliverableFile(
     blob: await response.blob(),
     filename: match?.[1] || `${safeBase}.${format}`,
   }
+}
+
+export async function fetchCollaborators(token: string, projectId: string): Promise<{ items: Collaborator[]; total: number }> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/collaborators`, token, {
+    fallbackError: 'Unable to load collaborators.',
+  })
+}
+
+export async function inviteCollaborator(token: string, projectId: string, email: string, role: CollaboratorRole): Promise<Collaborator> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/collaborators`, token, {
+    method: 'POST',
+    body: { email, role },
+    fallbackError: 'Unable to invite collaborator.',
+  })
+}
+
+export async function updateCollaborator(token: string, projectId: string, userId: string, role: CollaboratorRole): Promise<Collaborator> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/collaborators/${encodeURIComponent(userId)}`, token, {
+    method: 'PATCH',
+    body: { role },
+    fallbackError: 'Unable to update collaborator.',
+  })
+}
+
+export async function removeCollaborator(token: string, projectId: string, userId: string): Promise<{ message: string; id: string }> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/collaborators/${encodeURIComponent(userId)}`, token, {
+    method: 'DELETE',
+    fallbackError: 'Unable to remove collaborator.',
+  })
+}
+
+export async function fetchComments(token: string, projectId: string): Promise<{ items: CommentItem[]; total: number }> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/comments`, token, {
+    fallbackError: 'Unable to load comments.',
+  })
+}
+
+export async function createComment(token: string, projectId: string, content: string, slideId?: string): Promise<CommentItem> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/comments`, token, {
+    method: 'POST',
+    body: { content, slide_id: slideId ?? null },
+    fallbackError: 'Unable to add comment.',
+  })
+}
+
+export async function resolveComment(token: string, projectId: string, commentId: string, resolved: boolean): Promise<CommentItem> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/comments/${encodeURIComponent(commentId)}`, token, {
+    method: 'PATCH',
+    body: { resolved },
+    fallbackError: 'Unable to update comment.',
+  })
+}
+
+export async function fetchActivity(token: string, projectId: string): Promise<{ items: ActivityItem[]; total: number }> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/activity`, token, {
+    fallbackError: 'Unable to load activity.',
+  })
+}
+
+export async function fetchFlowSyncRuns(token: string, projectId: string): Promise<{ items: FlowSyncRun[]; total: number }> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/flowsync/runs`, token, {
+    fallbackError: 'Unable to load FlowSync history.',
+  })
+}
+
+export async function createFlowSyncRun(token: string, projectId: string, documentId: string): Promise<FlowSyncRun> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/flowsync/runs`, token, {
+    method: 'POST',
+    body: { document_id: documentId },
+    fallbackError: 'Unable to create synchronization run.',
+  })
+}
+
+export async function approveFlowSync(token: string, projectId: string, runId: string, itemIds: string[] = []): Promise<FlowSyncRun> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/flowsync/runs/${encodeURIComponent(runId)}/approve`, token, {
+    method: 'POST',
+    body: { item_ids: itemIds },
+    fallbackError: 'Unable to approve synchronization run.',
+  })
+}
+
+export async function applyFlowSync(token: string, projectId: string, runId: string): Promise<FlowSyncRun> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/flowsync/runs/${encodeURIComponent(runId)}/apply`, token, {
+    method: 'POST',
+    fallbackError: 'Unable to apply synchronization run.',
+  })
+}
+
+export async function rollbackFlowSync(token: string, projectId: string, runId: string): Promise<FlowSyncRun> {
+  return authorizedRequest(`/api/projects/${encodeURIComponent(projectId)}/flowsync/runs/${encodeURIComponent(runId)}/rollback`, token, {
+    method: 'POST',
+    fallbackError: 'Unable to roll back synchronization run.',
+  })
+}
+
+export async function fetchWorkflows(token: string): Promise<{ items: Workflow[]; total: number }> {
+  return authorizedRequest('/api/workflows', token, { fallbackError: 'Unable to load workflows.' })
+}
+
+export async function createWorkflow(token: string, payload: {
+  name: string
+  description: string
+  project_id?: string
+  source_document_id?: string
+  steps: WorkflowStep[]
+}): Promise<Workflow> {
+  return authorizedRequest('/api/workflows', token, {
+    method: 'POST',
+    body: payload,
+    fallbackError: 'Unable to create workflow.',
+  })
+}
+
+export async function executeWorkflow(token: string, workflowId: string): Promise<WorkflowRun> {
+  return authorizedRequest(`/api/workflows/${encodeURIComponent(workflowId)}/run`, token, {
+    method: 'POST',
+    fallbackError: 'Unable to execute workflow.',
+  })
+}
+
+export async function fetchWorkflowRuns(token: string, workflowId: string): Promise<{ items: WorkflowRun[]; total: number }> {
+  return authorizedRequest(`/api/workflows/${encodeURIComponent(workflowId)}/runs`, token, {
+    fallbackError: 'Unable to load workflow history.',
+  })
+}
+
+export async function retryWorkflowRun(token: string, runId: string): Promise<WorkflowRun> {
+  return authorizedRequest(`/api/workflows/runs/${encodeURIComponent(runId)}/retry`, token, {
+    method: 'POST',
+    fallbackError: 'Unable to retry workflow run.',
+  })
+}
+
+export async function cancelWorkflowRun(token: string, runId: string): Promise<WorkflowRun> {
+  return authorizedRequest(`/api/workflows/runs/${encodeURIComponent(runId)}/cancel`, token, {
+    method: 'POST',
+    fallbackError: 'Unable to cancel workflow run.',
+  })
+}
+
+export async function fetchUsage(token: string): Promise<UsageSummary> {
+  return authorizedRequest('/api/usage', token, { fallbackError: 'Unable to load usage.' })
 }

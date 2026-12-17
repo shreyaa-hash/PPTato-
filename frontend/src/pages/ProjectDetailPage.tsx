@@ -22,6 +22,7 @@ import { PresentationEditor } from '../components/editor/PresentationEditor'
 import { PresentationGeneratorForm } from '../components/presentation/PresentationGeneratorForm'
 import { PresentationPreview } from '../components/presentation/PresentationPreview'
 import { RenameProjectModal } from '../components/projects/RenameProjectModal'
+import { ProjectCollaborationPanel } from '../components/projects/ProjectCollaborationPanel'
 import { useAuth } from '../context/AuthContext'
 import {
   analyzeDocument,
@@ -51,7 +52,7 @@ import { formatUpdatedAt } from '../utils/formatDate'
 
 export function ProjectDetailPage() {
   const { projectId } = useParams<{ projectId: string }>()
-  const { token, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const navigate = useNavigate()
 
   const [project, setProject] = useState<Project | null>(null)
@@ -523,6 +524,15 @@ export function ProjectDetailPage() {
                 void logout()
                 navigate('/login', { replace: true })
               }}
+            />
+          )}
+
+          {token && projectId && (
+            <ProjectCollaborationPanel
+              token={token}
+              projectId={projectId}
+              canManage={project.owner_id === user?.id}
+              documents={documents}
             />
           )}
 

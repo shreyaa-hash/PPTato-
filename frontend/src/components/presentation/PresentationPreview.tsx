@@ -31,7 +31,7 @@ const SLIDE_TYPE_BADGE: Record<SlideType, string> = {
 function SlideStage({ slide, deckTitle }: { slide: PresentationSlide; deckTitle: string }) {
   if (slide.slide_type === 'title') {
     return (
-      <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-purple-200 bg-gradient-to-br from-[#F5F3FF] via-white to-purple-50 p-8 text-center sm:p-12">
+      <div className="flex h-full flex-col items-center justify-center rounded-xl border border-app-border bg-cloud p-8 text-center sm:p-12">
         <PotatoMascot className="h-14 w-14" mood="presenting" />
         <span className="mt-4 rounded-full bg-purple-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-purple-700">
           Title Slide

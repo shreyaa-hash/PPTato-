@@ -33,6 +33,8 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_allow_credentials: bool = True
+    structured_logging: bool = True
 
     # MongoDB Atlas
     mongodb_uri: SecretStr | None = Field(default=None)
@@ -62,6 +64,10 @@ class Settings(BaseSettings):
     ai_max_retries: int = Field(default=1, ge=0, le=3)
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
+
+    # Demo usage limits (0 disables a limit)
+    usage_monthly_ai_limit: int = Field(default=0, ge=0)
+    usage_monthly_export_limit: int = Field(default=0, ge=0)
 
     @field_validator("proxion_api_base_url", mode="before")
     @classmethod

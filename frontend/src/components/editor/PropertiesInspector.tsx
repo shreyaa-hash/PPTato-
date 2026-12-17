@@ -62,7 +62,7 @@ export function PropertiesInspector({
   onOpenReplaceImage,
 }: PropertiesInspectorProps) {
   return (
-    <aside className="w-full border-t border-purple-100 bg-white p-4 lg:max-h-[calc(100vh-140px)] lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+    <aside className="pptato-scrollbar w-full border-t border-app-border bg-white p-4 lg:max-h-[calc(100vh-140px)] lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
       {selectedElement ? (
         <div className="space-y-5">
           <div className="flex items-center justify-between border-b border-purple-100 pb-3">

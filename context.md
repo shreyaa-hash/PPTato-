@@ -12,6 +12,18 @@ PPTato is a portfolio-quality AI presentation workspace: “Ideas in. Magic out.
 - Phase 12: usage event tracking, usage dashboard, monthly configurable demo limits, and Gemini/provider status messaging.
 - Phase 13: CORS/environment production configuration, safer status/error handling, test/build preparation, and deployment documentation.
 
+## Frontend Visual System
+
+- Final identity: Soft Modern Tech.
+- Brand palette: Cloud White `#F7F8FC`, Pure White `#FFFFFF`, Soft Lavender `#EDEBFA`, Mist Lilac `#DCD8F4`, Muted Indigo `#7772C8`, Deep Ink `#29283A`.
+- Supporting: secondary text `#777786`, border `#E7E8F0`, subtle pink `#F4EAF4`, success `#36866A`, warning `#C58B45`, error `#CF5E6C`.
+- The interface remains predominantly neutral white/cloud; lavender is reserved for selection, AI accents and small informational surfaces.
+- Primary font: Inter, with Manrope available as an optional heading face.
+- Shared tokens live in `frontend/src/index.css`.
+- Cards use 10–12px radius, inputs/buttons use 8–10px radius, with 4px/8px spacing and restrained 150–200ms transitions.
+- Shared workspace shell: [DashboardLayout.tsx](/C:/PPTato/frontend/src/components/dashboard/DashboardLayout.tsx).
+- Redesigned areas: landing, auth, dashboard, project workspace, source documents, deliverables, presentation editor, assistant, collaboration, activity, FlowSync, workflows, usage, and system status.
+
 ## Architecture
 
 - Frontend: React 19, Vite 6, TypeScript, Tailwind CSS v4, React Router.
@@ -162,3 +174,21 @@ npm run dev
 - Existing owner-only editor/export routes should be rechecked before granting shared-editor access to every historical route.
 - Live Gemini/Atlas behavior requires real credentials and network verification.
 - Verify MongoDB indexes and persistent uploads in the target deployment.
+
+## Frontend Redesign Verification
+
+- Centralized palette and radius tokens are in `frontend/src/index.css`.
+- Landing, auth, dashboard shell, project workspace surfaces, editor shell, source, deliverable, collaboration, workflow, and settings surfaces use the Soft Modern Tech design system.
+- `npm run test`: passed.
+- `npm run build`: passed.
+- Landing and login pages were visually inspected in the browser.
+
+## Public Landing Page — Creative Tech
+
+- The public landing page uses a product-led Creative Tech presentation of PPTato while keeping the wider application on the approved Soft Modern Tech palette: Cloud White and white surfaces, Deep Ink headings, Muted Indigo actions, and restrained lavender details.
+- The hero presents the requested headline and workspace messaging beside a React-built sample editor. Its slide thumbnails are selectable and update the canvas; the assistant panel, roadmap/title cards, chart, formatting inspector, export controls, and small Tato detail are representative marketing content only.
+- Below the hero, the page introduces the idea-to-deck workflow, a larger slide editing preview, an assistant conversation example, speaker notes/handouts/reports/quizzes/export previews, and a final signup/dashboard CTA.
+- Inter is loaded as the primary font. Section reveals use IntersectionObserver and restrained transitions; the layered hero details float subtly. Reduced-motion preferences disable animations and preserve visible content.
+- The landing-specific styles are isolated in `frontend/src/pages/landing.css`. The sample editor lives in `frontend/src/components/landing/ProductShowcase.tsx`; the page composition is in `frontend/src/pages/LandingPage.tsx`. The shared navbar now has an accessible mobile menu and the footer links to existing public routes/sections. No dashboard, real editor, backend, database, or authentication implementation was changed for this landing page task.
+- Files changed for this landing page implementation: `frontend/index.html`, `frontend/src/components/Navbar.tsx`, `frontend/src/components/Footer.tsx`, `frontend/src/components/landing/ProductShowcase.tsx`, `frontend/src/pages/LandingPage.tsx`, `frontend/src/pages/landing.css`, and `context.md`.
+- Verification: `npm run test`, `npm run typecheck`, and `npm run build` passed. Browser checks covered desktop/tablet/mobile layouts (no horizontal overflow at 1440/768/390 CSS-pixel viewport widths), slide selection, the mobile menu, and Features/Login/Get Started/System Status navigation. Browser rendering was visually inspected at desktop, tablet, and mobile sizes.

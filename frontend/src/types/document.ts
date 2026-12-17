@@ -44,7 +44,7 @@ export interface DocumentDeleteResponse {
 }
 
 export interface AIProviderStatus {
-  provider: 'proxion' | 'ollama'
+  provider: 'gemini' | 'proxion' | 'ollama'
   configured: boolean
   reachable: boolean
   model: string

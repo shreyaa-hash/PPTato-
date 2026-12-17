@@ -80,6 +80,35 @@ class MongoDBManager:
         await DocumentRepository(db).ensure_indexes()
         await PresentationRepository(db).ensure_indexes()
         await DeliverableRepository(db).ensure_indexes()
+        await db["project_collaborators"].create_index(
+            [("project_id", 1), ("user_id", 1)],
+            unique=True,
+            name="uq_project_collaborator",
+        )
+        await db["project_comments"].create_index(
+            [("project_id", 1), ("created_at", -1)],
+            name="idx_project_comments",
+        )
+        await db["project_activity"].create_index(
+            [("project_id", 1), ("created_at", -1)],
+            name="idx_project_activity",
+        )
+        await db["flowsync_runs"].create_index(
+            [("project_id", 1), ("created_at", -1)],
+            name="idx_flowsync_runs",
+        )
+        await db["workflow_definitions"].create_index(
+            [("owner_id", 1), ("updated_at", -1)],
+            name="idx_workflows_owner",
+        )
+        await db["workflow_runs"].create_index(
+            [("workflow_id", 1), ("created_at", -1)],
+            name="idx_workflow_runs",
+        )
+        await db["usage_events"].create_index(
+            [("user_id", 1), ("created_at", -1)],
+            name="idx_usage_user",
+        )
         self._indexes_ensured = True
 
     async def verify_connection(self, settings: Settings) -> tuple[bool, float | None, str]:

@@ -86,7 +86,7 @@ export function ProjectCollaborationPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-purple-100 bg-white p-5">
+    <section className="rounded-xl border border-app-border bg-white p-5">
       <div className="flex gap-2 border-b border-purple-100 pb-3">
         {(['collaborators', 'comments', 'activity', 'flowsync'] as const).map((name) => (
           <button key={name} onClick={() => setTab(name)} className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize ${tab === name ? 'bg-purple-600 text-white' : 'text-slate-600'}`}>

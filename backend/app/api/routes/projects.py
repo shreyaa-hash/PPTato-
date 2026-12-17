@@ -86,7 +86,10 @@ async def list_projects(
 ) -> ProjectListResponse:
     """Return all projects belonging to the current user, sorted by updated_at descending."""
     try:
-        projects = await repo.list_by_owner(current_user.id)
+        if hasattr(repo, "list_for_user"):
+            projects = await repo.list_for_user(current_user.id)
+        else:
+            projects = await repo.list_by_owner(current_user.id)
     except PyMongoError as exc:
         raise _db_error(exc) from exc
 
@@ -106,7 +109,11 @@ async def get_project(
 ) -> ProjectResponse:
     """Retrieve a project owned by the authenticated user."""
     try:
-        project = await repo.get_by_id_for_owner(project_id, current_user.id)
+        if hasattr(repo, "get_for_user"):
+            project, role = await repo.get_for_user(project_id, current_user.id)
+            del role
+        else:
+            project = await repo.get_by_id_for_owner(project_id, current_user.id)
     except InvalidProjectIdError as exc:
         raise _bad_project_id(exc) from exc
     except PyMongoError as exc:
@@ -132,7 +139,15 @@ async def update_project(
     """Update title, description, or status for a project owned by the authenticated user."""
     updates = payload.model_dump(exclude_unset=True)
     try:
-        updated = await repo.update_for_owner(project_id, current_user.id, updates)
+        if hasattr(repo, "get_for_user"):
+            project, role = await repo.get_for_user(project_id, current_user.id)
+            if project is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+            if role not in ("owner", "editor"):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Editor or owner permission required.")
+            updated = await repo.update_for_user(project_id, current_user.id, updates, role)
+        else:
+            updated = await repo.update_for_owner(project_id, current_user.id, updates)
     except InvalidProjectIdError as exc:
         raise _bad_project_id(exc) from exc
     except PyMongoError as exc:

@@ -14,7 +14,7 @@ export function PotatoMascot({ className = 'h-10 w-10', mood = 'presenting' }: P
       aria-label="PPTato mascot"
     >
       {/* Subtle lavender halo */}
-      <circle cx="48" cy="52" r="38" fill="#F5F3FF" />
+      <circle cx="48" cy="52" r="38" fill="#EDEBFA" />
 
       {/* Sprout / magic leaves */}
       <path

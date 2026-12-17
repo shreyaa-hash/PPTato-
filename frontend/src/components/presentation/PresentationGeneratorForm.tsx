@@ -133,7 +133,7 @@ export function PresentationGeneratorForm({
   const displayedError = validationError || error
 
   return (
-    <section className="rounded-3xl border border-purple-100 bg-white p-6 shadow-xs sm:p-8">
+    <section className="rounded-xl border border-app-border bg-white p-6 shadow-xs sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-purple-100 pb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-100 text-purple-700">
